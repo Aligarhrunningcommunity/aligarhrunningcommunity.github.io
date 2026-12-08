@@ -86,7 +86,7 @@
       if(data.result==='exists'){await showStatus(phone,email,event);return;}
       renderCard({status:event==='race'?'pending':'confirmed',event,name});
       e.target.reset();$('payBox').classList.add('hidden');await loadStats();
-    }catch(err){console.error(err);notify('Registration failed','Dobara koshish karein ya organizer se sampark karein.');}
+ }catch(err){console.error(err);notify('Registration failed',String(err.message||err));}
     finally{btn.disabled=false;}
   }
   function setupForm(){$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
