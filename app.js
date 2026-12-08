@@ -77,6 +77,8 @@
       if(!/^\d{12}$/.test(utr)){notify('Payment','12 digit ka UTR bharein.');return;}
       if(!file||!file.type.startsWith('image/')||file.size>10*1024*1024){notify('Payment','Payment ka screenshot lagayein (photo, 10 MB tak).');return;}
     }
+    if(!$('agree').checked){notify('Sahmati zaroori','Sehat aur zimmedari wale box par tick karein.');return;}
+    if(age<18&&!$('parentOk').checked){$('parentRow').classList.remove('hidden');notify('Parents ki anumati','18 se kam umar ke liye parents wala box tick karein.');return;}
     const btn=e.submitter||e.target.querySelector('[type=submit]');btn.disabled=true;
     let step='Screenshot upload';
     try{
@@ -92,7 +94,22 @@
     }catch(err){console.error(err);renderCard({status:'failed',event,step,message:String(err&&err.message||err)});}
     finally{btn.disabled=false;}
   }
-  function setupForm(){$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
+  // Sehat, refund aur parent permission wale boxes
+  function setupConsent(){
+    const form=$('registrationForm'),btn=form&&form.querySelector('[type=submit]');if(!btn)return;
+    const box=document.createElement('div');box.className='space-y-3 text-left';
+    const line=(/** @type {string} */ id,/** @type {string} */ t)=>`<label class="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-200 cursor-pointer"><input id="${id}" type="checkbox" class="mt-1 h-5 w-5 shrink-0 accent-emerald-500"><span>${t}</span></label>`;
+    box.innerHTML=line('agree','Main daudne ke liye fit hoon aur apni sehat aur apni zimmedari par hissa le raha/rahi hoon. *')
+      +`<div id="parentRow" class="hidden">${line('parentOk','Meri umar 18 saal se kam hai aur main apne maa-baap (parents) ki anumati se hissa le raha/rahi hoon. *')}</div>`
+      +'<p id="refundNote" class="hidden rounded-xl border border-amber-400/50 bg-amber-500/10 p-3 text-sm font-bold text-amber-200">Race fee ₹100 wapas nahi hogi. Race radd (cancel) hone par paise lautaye jayenge. Register karke aap is niyam se sahmat hain.</p>';
+    btn.parentNode.insertBefore(box,btn);
+    $('agree').required=true;
+    const update=()=>{const age=Number($('age').value),minor=age>0&&age<18;$('parentRow').classList.toggle('hidden',!minor);$('parentOk').required=minor;if(!minor)$('parentOk').checked=false;$('refundNote').classList.toggle('hidden',$('event').value!=='race');};
+    $('age').addEventListener('input',update);$('age').addEventListener('change',update);$('event').addEventListener('change',update);
+    form.addEventListener('reset',()=>setTimeout(update));
+    update();
+  }
+  function setupForm(){setupConsent();$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
   async function loadGallery(){const {data,error}=await client().from('arc_gallery').select('*').order('created_at',{ascending:false});if(error)throw error;photos=data||[];renderGallery();}
   function renderGallery(){const host=$('galleryGrid');if(!host)return;host.innerHTML=photos.map(p=>`<figure class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"><img loading="lazy" src="${client().storage.from('arc-gallery').getPublicUrl(p.image_path).data.publicUrl}" alt="${esc(p.caption)}" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-sm text-slate-200">${esc(p.caption)}</figcaption></figure>`).join('')||'<p class="text-slate-400">Gallery photos will appear here.</p>';}
   window.addEventListener('DOMContentLoaded',async()=>{setupForm();if(!client()){console.warn('ARC Supabase not configured');return;}if($('registrationForm'))$('registrationForm').addEventListener('submit',handleRegistration);try{await Promise.all([loadStats(),loadEdition(),loadGallery()]);}catch(e){console.error(e);notify('Connection issue',e.message);}});
