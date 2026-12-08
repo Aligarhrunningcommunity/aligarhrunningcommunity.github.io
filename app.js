@@ -1,4 +1,4 @@
- /* ARC application logic: database + gallery. */
+/* ARC application logic: database + gallery. */
 (() => {
   'use strict';
   const $ = (/** @type {string} */ id) => document.getElementById(id);
@@ -40,7 +40,8 @@
     let html;
     if(o.status==='error')html=wrap('border-rose-500/50 bg-rose-500/10','Status nahi mil paya',text('Thodi der baad dobara koshish karein.'));
     else if(o.status==='notfound')html=wrap('border-rose-500/50 bg-rose-500/10','Registration nahi mila',text('Wahi number aur email daalein jo registration ke time diya tha.'));
-    else if(o.status==='pending')html=wrap('border-amber-400/60 bg-amber-500/10','⏳ Payment verification pending',text('Aapki details mil gayi hain. Organizer payment check karenge, ismein zyada se zyada 3–4 ghante lagenge. Verify hone ke baad hi registration confirm hoga.')+text('Bill aur bib number dekhne ke liye baad mein isi page par number aur email daal kar status check karein.'));
+    else if(o.status==='failed')html=wrap('border-rose-500/60 bg-rose-500/10','❌ Registration save nahi hua',text('Dobara payment mat karein. Is box ka screenshot organizer ko bhejein.')+`<p class="text-sm font-bold text-rose-300 text-center break-words">${esc(o.step)}: ${esc(o.message)}</p>`);
+    else if(o.status==='pending')html=wrap('border-amber-400/60 bg-amber-500/10','📝 Race registration mil gaya',(o.name?text(esc(o.name)+', aapki details aur payment proof mil gaye hain.'):'')+grid(details()+row('🎟️','Fee','₹100'))+`<div class="rounded-2xl border-2 border-amber-400 bg-amber-500/20 p-5 text-center space-y-2"><p class="text-3xl font-black text-amber-300">⏳ VERIFICATION PENDING</p><p class="text-base font-bold text-white">Organizer aapka payment verify karenge. Zyada se zyada 3–4 ghante lagenge.</p><p class="text-sm text-slate-200">Verify hone ke baad hi registration confirm hoga. Bib number aur receipt dekhne ke liye isi page par number aur email daal kar status check karein.</p></div>`);
     else if(o.status==='rejected')html=wrap('border-rose-500/50 bg-rose-500/10','❌ Payment verify nahi hua',text(esc(o.reject_note||'UTR ya screenshot match nahi hua.'))+text('Sahi UTR aur screenshot ke saath form dobara submit karein. Dobara payment karne se pehle organizer se baat karein.'));
     else if(o.status==='verified')html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Payment verified, registration confirmed',`<div class="rounded-2xl border border-orange-500/60 p-4 text-center"><p class="text-sm text-orange-300 font-bold">Your Bib Number</p><p class="font-display text-5xl font-black tracking-[0.25em] text-white">${esc(o.bib)}</p></div><p class="font-black text-white text-center">Payment Receipt</p>`+grid(row('🧾','Receipt No',o.invoice_no)+row('👤','Name',o.name)+row('💰','Amount Paid','₹100 (UPI)')+row('🔢','UTR',o.utr_last4?'XXXXXXXX'+o.utr_last4:'-')+row('✅','Verified On',o.verified_at?new Date(o.verified_at).toLocaleString('en-IN'):'-')+details())+`<button type="button" data-print class="no-print w-full rounded-xl bg-emerald-500 py-3 font-bold text-black">Receipt save / print karein</button>`);
     else html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Registration confirmed',(o.name?text(esc(o.name)+', aapka Community Run registration ho gaya hai.'):'')+grid(details()+row('🎟️','Fee','Free')));
@@ -77,16 +78,18 @@
       if(!file||!file.type.startsWith('image/')||file.size>10*1024*1024){notify('Payment','Payment ka screenshot lagayein (photo, 10 MB tak).');return;}
     }
     const btn=e.submitter||e.target.querySelector('[type=submit]');btn.disabled=true;
+    let step='Screenshot upload';
     try{
       let path=null;
       if(event==='race'){notify('Please wait','Screenshot upload ho raha hai.');path=await uploadScreenshot(file,phone);}
+      step='Details save';
       const {data,error}=await client().rpc('arc_register',{p_name:name,p_phone:phone,p_email:email,p_age:age,p_gender:gender,p_event:event,p_area:v('locationArea')||'Aligarh',p_utr:utr,p_screenshot:path});
       if(error)throw error;
       if(data.result==='utr_used'){notify('Payment','Ye UTR pehle se use ho chuka hai.');return;}
       if(data.result==='exists'){await showStatus(phone,email,event);return;}
       renderCard({status:event==='race'?'pending':'confirmed',event,name});
       e.target.reset();$('payBox').classList.add('hidden');await loadStats();
- }catch(err){console.error(err);notify('Registration failed',String(err.message||err));}
+    }catch(err){console.error(err);renderCard({status:'failed',event,step,message:String(err&&err.message||err)});}
     finally{btn.disabled=false;}
   }
   function setupForm(){$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
