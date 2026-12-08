@@ -109,7 +109,41 @@
     form.addEventListener('reset',()=>setTimeout(update));
     update();
   }
-  function setupForm(){setupConsent();$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
+  // Do button: New Registration aur Already Registered
+  function setupTabs(){
+    const form=$('registrationForm'),result=$('result');if(!form||!result)return;
+    const tabs=document.createElement('div');tabs.className='grid grid-cols-2 gap-3 mb-5';
+    tabs.innerHTML='<button type="button" id="tabNew"></button><button type="button" id="tabOld"></button>';
+    const panel=document.createElement('div');panel.id='lookup';panel.className='hidden space-y-3 text-left';
+    const field='w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-base text-white';
+    panel.innerHTML=`<p class="text-sm text-slate-300">Wahi number aur email daalein jo registration ke time diya tha.</p><input id="oldPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number" class="${field}"><input id="oldEmail" type="email" placeholder="Email" class="${field}"><button type="button" id="oldCheck" class="w-full rounded-xl bg-emerald-500 py-3 font-black text-black">Mera status dekhein</button>`;
+    form.parentNode.insertBefore(tabs,form);
+    form.parentNode.insertBefore(panel,form.nextSibling);
+    panel.parentNode.insertBefore(result,panel.nextSibling);
+    $('tabNew').textContent='📝 New Registration';$('tabOld').textContent='🔍 Already Registered';
+    const show=(/** @type {boolean} */ old)=>{
+      form.classList.toggle('hidden',old);panel.classList.toggle('hidden',!old);result.innerHTML='';
+      const on='rounded-xl py-3 px-2 text-sm font-black bg-emerald-500 text-black',off='rounded-xl py-3 px-2 text-sm font-black border border-slate-600 text-slate-200';
+      $('tabNew').className=old?off:on;$('tabOld').className=old?on:off;
+    };
+    $('tabNew').onclick=()=>show(false);$('tabOld').onclick=()=>show(true);
+    $('oldCheck').onclick=async()=>{
+      if(!ready())return;
+      const phone=$('oldPhone').value.replace(/\D/g,''),email=$('oldEmail').value.trim().toLowerCase();
+      if(!/^\d{10}$/.test(phone)||!email){notify('Check details','Number aur email sahi daalein.');return;}
+      const btn=$('oldCheck');btn.disabled=true;
+      try{
+        const [race,free]=await Promise.all(['race','community'].map(event=>client().rpc('arc_my_status',{p_phone:phone,p_email:email,p_event:event})));
+        if(race.error||free.error){renderCard({status:'error'});return;}
+        if(race.data){renderCard({...race.data,event:'race'});if(free.data)result.insertAdjacentHTML('beforeend','<p class="mt-3 text-center text-sm text-emerald-300">✅ Aapka free Community Run registration bhi hai.</p>');}
+        else renderCard(free.data?{...free.data,event:'community'}:{status:'notfound'});
+      }catch(err){console.error(err);renderCard({status:'error'});}
+      finally{btn.disabled=false;}
+    };
+    const link=$('checkBib');if(link)link.classList.add('hidden');
+    show(false);
+  }
+  function setupForm(){setupConsent();setupTabs();$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
   async function loadGallery(){const {data,error}=await client().from('arc_gallery').select('*').order('created_at',{ascending:false});if(error)throw error;photos=data||[];renderGallery();}
   function renderGallery(){const host=$('galleryGrid');if(!host)return;host.innerHTML=photos.map(p=>`<figure class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"><img loading="lazy" src="${client().storage.from('arc-gallery').getPublicUrl(p.image_path).data.publicUrl}" alt="${esc(p.caption)}" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-sm text-slate-200">${esc(p.caption)}</figcaption></figure>`).join('')||'<p class="text-slate-400">Gallery photos will appear here.</p>';}
   window.addEventListener('DOMContentLoaded',async()=>{setupForm();if(!client()){console.warn('ARC Supabase not configured');return;}if($('registrationForm'))$('registrationForm').addEventListener('submit',handleRegistration);try{await Promise.all([loadStats(),loadEdition(),loadGallery()]);}catch(e){console.error(e);notify('Connection issue',e.message);}});
