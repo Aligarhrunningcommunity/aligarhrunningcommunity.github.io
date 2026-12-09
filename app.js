@@ -1,3 +1,4 @@
+
 /* ARC application logic: database + gallery. */
 (() => {
   'use strict';
@@ -44,7 +45,7 @@
     else if(o.status==='pending')html=wrap('border-amber-400/60 bg-amber-500/10','📝 Race registration mil gaya',(o.name?text(esc(o.name)+', aapki details aur payment proof mil gaye hain.'):'')+grid(details()+row('🎟️','Fee','₹100'))+`<div class="rounded-2xl border-2 border-amber-400 bg-amber-500/20 p-5 text-center space-y-2"><p class="text-3xl font-black text-amber-300">⏳ VERIFICATION PENDING</p><p class="text-base font-bold text-white">Organizer aapka payment verify karenge. Zyada se zyada 3–4 ghante lagenge.</p><p class="text-sm text-slate-200">Verify hone ke baad hi registration confirm hoga. Bib number aur receipt dekhne ke liye isi page par number aur email daal kar status check karein.</p></div>`);
     else if(o.status==='rejected')html=wrap('border-rose-500/50 bg-rose-500/10','❌ Payment verify nahi hua',text(esc(o.reject_note||'UTR ya screenshot match nahi hua.'))+text('Sahi UTR aur screenshot ke saath form dobara submit karein. Dobara payment karne se pehle organizer se baat karein.'));
     else if(o.status==='verified')html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Payment verified, registration confirmed',`<div class="rounded-2xl border border-orange-500/60 p-4 text-center"><p class="text-sm text-orange-300 font-bold">Your Bib Number</p><p class="font-display text-5xl font-black tracking-[0.25em] text-white">${esc(o.bib)}</p></div><p class="font-black text-white text-center">Payment Receipt</p>`+grid(row('🧾','Receipt No',o.invoice_no)+row('👤','Name',o.name)+row('💰','Amount Paid','₹100 (UPI)')+row('🔢','UTR',o.utr_last4?'XXXXXXXX'+o.utr_last4:'-')+row('✅','Verified On',o.verified_at?new Date(o.verified_at).toLocaleString('en-IN'):'-')+details())+`<button type="button" data-print class="no-print w-full rounded-xl bg-emerald-500 py-3 font-bold text-black">Receipt save / print karein</button>`);
-    else html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Registration confirmed',(o.name?text(esc(o.name)+', aapka Community Run registration ho gaya hai.'):'')+grid(details()+row('🎟️','Fee','Free')));
+    else html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Registration confirmed',(o.bib?`<div class="rounded-2xl border border-orange-500/60 p-4 text-center"><p class="text-sm text-orange-300 font-bold">Your Bib Number</p><p class="font-display text-5xl font-black tracking-[0.25em] text-white">${esc(o.bib)}</p><p class="text-xs text-slate-300 mt-1">Is number ko save ya screenshot kar lein.</p></div>`:'')+(o.name?text(esc(o.name)+', aapka Community Run registration ho gaya hai.'):'')+grid(details()+row('🎟️','Fee','Free')));
     box.innerHTML=html;
     const p=box.querySelector('[data-print]');if(p)p.addEventListener('click',()=>window.print());
     box.scrollIntoView({behavior:'smooth',block:'start'});
@@ -89,7 +90,8 @@
       if(error)throw error;
       if(data.result==='utr_used'){notify('Payment','Ye UTR pehle se use ho chuka hai.');return;}
       if(data.result==='exists'){await showStatus(phone,email,event);return;}
-      renderCard({status:event==='race'?'pending':'confirmed',event,name});
+      if(event==='race')renderCard({status:'pending',event,name});
+      else{const st=await client().rpc('arc_my_status',{p_phone:phone,p_email:email,p_event:event});renderCard({status:'confirmed',...(st.data||{}),event,name});}
       e.target.reset();$('payBox').classList.add('hidden');await loadStats();
     }catch(err){console.error(err);renderCard({status:'failed',event,step,message:String(err&&err.message||err)});}
     finally{btn.disabled=false;}
