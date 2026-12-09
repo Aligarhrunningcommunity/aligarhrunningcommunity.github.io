@@ -1,4 +1,3 @@
-
 /* ARC application logic: database + gallery. */
 (() => {
   'use strict';
@@ -31,7 +30,7 @@
   // Community Run har Sunday hota hai: agle Sunday ki date nikalta hai (Sunday ko 9 AM ke baad agla Sunday).
   function nextCommunityRun(){const now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());let add=(7-d.getDay())%7;if(add===0&&now.getHours()>=9)add=7;d.setDate(d.getDate()+add);return d;}
   const row=(/** @type {string} */ icon,/** @type {string} */ label,/** @type {string} */ value)=>`<div class="flex items-start gap-3"><span class="text-lg leading-6" aria-hidden="true">${icon}</span><div class="min-w-0"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">${esc(label)}</p><p class="text-sm font-bold text-white break-words">${esc(value)}</p></div></div>`;
-  function renderCard(/** @type {any} */ o){
+  function renderCard(/** @type {any} */ o,/** @type {boolean} */ append=false){
     const box=$('result');if(!box)return;
     const isRace=o.event==='race',title=isRace?'Community Run Race':'Community Run';
     const wrap=(/** @type {string} */ color,/** @type {string} */ head,/** @type {string} */ body)=>`<div class="rounded-2xl border ${color} p-5 space-y-4"><div class="text-center"><p class="text-xl font-black text-white">${head}</p></div>${body}<p class="text-xs text-slate-400 text-center break-words">${esc(HELP)}</p></div>`;
@@ -46,9 +45,9 @@
     else if(o.status==='rejected')html=wrap('border-rose-500/50 bg-rose-500/10','❌ Payment verify nahi hua',text(esc(o.reject_note||'UTR ya screenshot match nahi hua.'))+text('Sahi UTR aur screenshot ke saath form dobara submit karein. Dobara payment karne se pehle organizer se baat karein.'));
     else if(o.status==='verified')html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Payment verified, registration confirmed',`<div class="rounded-2xl border border-orange-500/60 p-4 text-center"><p class="text-sm text-orange-300 font-bold">Your Bib Number</p><p class="font-display text-5xl font-black tracking-[0.25em] text-white">${esc(o.bib)}</p></div><p class="font-black text-white text-center">Payment Receipt</p>`+grid(row('🧾','Receipt No',o.invoice_no)+row('👤','Name',o.name)+row('💰','Amount Paid','₹100 (UPI)')+row('🔢','UTR',o.utr_last4?'XXXXXXXX'+o.utr_last4:'-')+row('✅','Verified On',o.verified_at?new Date(o.verified_at).toLocaleString('en-IN'):'-')+details())+`<button type="button" data-print class="no-print w-full rounded-xl bg-emerald-500 py-3 font-bold text-black">Receipt save / print karein</button>`);
     else html=wrap('border-emerald-500/60 bg-emerald-500/10','🎉 Registration confirmed',(o.bib?`<div class="rounded-2xl border border-orange-500/60 p-4 text-center"><p class="text-sm text-orange-300 font-bold">Your Bib Number</p><p class="font-display text-5xl font-black tracking-[0.25em] text-white">${esc(o.bib)}</p><p class="text-xs text-slate-300 mt-1">Is number ko save ya screenshot kar lein.</p></div>`:'')+(o.name?text(esc(o.name)+', aapka Community Run registration ho gaya hai.'):'')+grid(details()+row('🎟️','Fee','Free')));
-    box.innerHTML=html;
-    const p=box.querySelector('[data-print]');if(p)p.addEventListener('click',()=>window.print());
-    box.scrollIntoView({behavior:'smooth',block:'start'});
+    if(append)box.insertAdjacentHTML('beforeend','<div class="mt-4"></div>'+html);else box.innerHTML=html;
+    box.querySelectorAll('[data-print]').forEach(p=>{if(!p.dataset.on){p.dataset.on='1';p.addEventListener('click',()=>window.print());}});
+    if(!append)box.scrollIntoView({behavior:'smooth',block:'start'});
   }
   async function showStatus(/** @type {string} */ phone,/** @type {string} */ email,/** @type {string} */ event){const {data,error}=await client().rpc('arc_my_status',{p_phone:phone,p_email:email,p_event:event});if(error){renderCard({status:'error',event});return;}renderCard(data?{...data,event}:{status:'notfound',event});}
   // Screenshot ko chhota JPEG banata hai (location jaisi hidden photo info bhi hat jaati hai).
@@ -137,7 +136,7 @@
       try{
         const [race,free]=await Promise.all(['race','community'].map(event=>client().rpc('arc_my_status',{p_phone:phone,p_email:email,p_event:event})));
         if(race.error||free.error){renderCard({status:'error'});return;}
-        if(race.data){renderCard({...race.data,event:'race'});if(free.data)result.insertAdjacentHTML('beforeend','<p class="mt-3 text-center text-sm text-emerald-300">✅ Aapka free Community Run registration bhi hai.</p>');}
+        if(race.data){renderCard({...race.data,event:'race'});if(free.data)renderCard({...free.data,event:'community'},true);}
         else renderCard(free.data?{...free.data,event:'community'}:{status:'notfound'});
       }catch(err){console.error(err);renderCard({status:'error'});}
       finally{btn.disabled=false;}
@@ -150,3 +149,4 @@
   function renderGallery(){const host=$('galleryGrid');if(!host)return;host.innerHTML=photos.map(p=>`<figure class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"><img loading="lazy" src="${client().storage.from('arc-gallery').getPublicUrl(p.image_path).data.publicUrl}" alt="${esc(p.caption)}" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-sm text-slate-200">${esc(p.caption)}</figcaption></figure>`).join('')||'<p class="text-slate-400">Gallery photos will appear here.</p>';}
   window.addEventListener('DOMContentLoaded',async()=>{setupForm();if(!client()){console.warn('ARC Supabase not configured');return;}if($('registrationForm'))$('registrationForm').addEventListener('submit',handleRegistration);try{await Promise.all([loadStats(),loadEdition(),loadGallery()]);}catch(e){console.error(e);notify('Connection issue',e.message);}});
 })();
+
