@@ -197,8 +197,8 @@ content="https://aligarhrunningcommunity.github.io/">
             <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">🏁 Starting Flag-Off</div>
           </div>
           <div class="bg-slate-900/80 border border-slate-800 p-3.5 rounded-2xl text-center">
-            <div class="text-white font-extrabold text-2xl font-display">FREE</div>
-            <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">🎟️ Zero Fee Entry</div>
+            <div class="text-white font-extrabold text-2xl font-display"style="color:#f87171">FULL</div>
+            <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">🚫 Free Run Closed</div>
           </div>
         </div>
 
@@ -207,12 +207,13 @@ content="https://aligarhrunningcommunity.github.io/">
 <p class="text-sm text-slate-200">📅 27 December 2026, Sunday</p>
 <p class="text-sm text-slate-200">📍 Habitat Centre, Aligarh</p>
 <p class="text-sm text-slate-200">🏃 5 KM &nbsp; 🎟️ ₹100</p>
+<p id="raceNotice" class="text-sm font-black text-amber-300"></p>
 </div>
         <!-- Hero CTAs -->
         <div class="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start pt-4">
           <a href="#register" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-400 text-black font-extrabold text-base shadow-xl shadow-emerald-500/25 hover:opacity-95 transition transform hover:-translate-y-0.5">
             <i data-lucide="user-plus" class="w-5 h-5"></i>
-            <span>Register for Free (10 Sec)</span>
+            <span id="heroCta">Race Registration (₹100)</span>
           </a>
           <a href="#details" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-slate-900 border border-slate-700/80 hover:border-slate-500 text-slate-200 font-bold text-sm transition">
             <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
@@ -232,12 +233,12 @@ content="https://aligarhrunningcommunity.github.io/">
           <div class="flex items-center justify-between pb-6 border-b border-slate-800">
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-xs uppercase font-extrabold text-emerald-400 tracking-wider" id="hero-edition-tag">Upcoming Edition #Week9</span>
-                <span class="text-xs font-black px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" id="hero-edition-badge">#9</span>
+                <span class="text-xs uppercase font-extrabold text-emerald-400 tracking-wider" id="hero-edition-tag">Upcoming Edition #Week11</span>
+                <span class="text-xs font-black px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" id="hero-edition-badge">#11</span>
               </div>
-              <h3 class="text-xl font-black text-white font-display mt-0.5" id="hero-edition-title">Aligarh Sunday Run #9</h3>
+              <h3 class="text-xl font-black text-white font-display mt-0.5" id="hero-edition-title">Aligarh Sunday Run #11</h3>
             </div>
-            <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/30 animate-pulse">Live Entry</span>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/30 animate-pulse">Free Run: FULL</span>
           </div>
 
           <div class="space-y-4 my-6">
@@ -386,7 +387,7 @@ content="https://aligarhrunningcommunity.github.io/">
               <span>Run Registration</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-black font-display text-white">Aligarh Running Community Registration</h2>
-            <p class="text-slate-400 text-sm mt-1">Community Run free hai. Run Race ki fee ₹100 hai.</p>
+            <p class="text-slate-400 text-sm mt-1">Free Community Run: limit full (closed). Run Race ki fee ₹100 hai.</p>
           </div>
 
           <form id="registrationForm" class="space-y-5">
@@ -630,7 +631,7 @@ content="https://aligarhrunningcommunity.github.io/">
             <span>Kya registration ka koi charge hai?</span>
           </h4>
           <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">
-            Sunday Community Run bilkul free hai. Sirf Community Run Race (27 December) ki fee ₹100 hai.
+            Free Sunday Community Run ki registration abhi band hai (limit full). Community Run Race (27 December) ki fee ₹100 hai.
           </p>
         </div>
 
@@ -800,7 +801,7 @@ content="https://aligarhrunningcommunity.github.io/">
         &copy; <span id="currentYear"></span> Aligarh Running Community (ARC). All rights reserved.
       </div>
     </div>
-  <p class="text-center text-xs text-slate-500 py-2">Version 12</p>
+  <p class="text-center text-xs text-slate-500 py-2">Version 13</p>
 </footer>
 
   <!-- In-App Notification Toast (No alert() used) -->
@@ -819,7 +820,7 @@ content="https://aligarhrunningcommunity.github.io/">
   <!-- Application Logic -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
   <script src="./supabase.js"></script>
-  <script src="./app.js?v=12"></script>
+  <script src="./app.js?v=13"></script>
 
 <script>if(window.lucide)lucide.createIcons();document.getElementById("currentYear").textContent=new Date().getFullYear();</script>
 </body>
