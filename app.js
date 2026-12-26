@@ -1,4 +1,3 @@
-
 /* ARC application logic: database + gallery. */
 (() => {
   'use strict';
@@ -202,9 +201,6 @@
       if(wasOpen&&!isOpen){draw();lock();}
       wasOpen=isOpen;setWeek();applyEdition();
     };
-    const media=document.createElement('a');media.href='media.html';media.textContent='📸 Photos / Videos upload और download करें';
-    media.style.cssText='display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#000;font-weight:900;text-align:center';
-    if($('raceNotice'))$('raceNotice').after(media);else document.body.appendChild(media);
     tick();setInterval(async()=>{if(client())await loadStats().catch(console.error);tick();},15000);
     window.addEventListener('arc-full',tick);
   }
