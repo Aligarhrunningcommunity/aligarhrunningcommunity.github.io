@@ -170,4 +170,35 @@
     const open=(v,title,sub,price)=>`<label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ${off}" data-opt="${v}"><input type="radio" name="eventPick" value="${v}" class="h-5 w-5 shrink-0 accent-emerald-500"><span class="flex-1"><span class="block text-base font-black text-white">${title}</span><span class="block text-xs text-slate-300">${sub}</span></span><span class="rounded-lg bg-emerald-500 px-3 py-1 text-sm font-black text-black">${price}</span></label>`;
     const closed=(title,head,why)=>`<div aria-disabled="true" style="border:3px solid #ef4444;background:#450a0a;border-radius:1rem;padding:1rem;text-align:center;color:#fff"><p style="font-weight:800;text-decoration:line-through;opacity:.7">${title}</p><p style="margin:.5rem 0;background:#dc2626;border-radius:.6rem;padding:.6rem;font-size:1.35rem;font-weight:900">${head}</p><p style="font-weight:700;color:#fde047">${why}</p></div>`;
     const draw=()=>{
-      box.innerHTML=(FREE_CLOSED?closed('Sunday Community Run (Free)','🚫 LIMIT FULL — CLOSED','Participant limit पूरी हो गई है। Free registration बंद है।'):open('community',
+      box.innerHTML=(FREE_CLOSED?closed('Sunday Community Run (Free)','🚫 LIMIT FULL — CLOSED','Participant limit पूरी हो गई है। Free registration बंद है।'):open('community','Sunday Community Run','5 KM • Har Sunday • Habitat Centre','FREE'))
+        +(raceOpen()?open('race','Community Run Race','27 December • 5 KM • Habitat Centre','₹100'):closed('Community Run Race (₹100)','⛔ REGISTRATION CLOSED','समय पूरा हो गया है।'));
+    };
+    draw();
+    const warn=document.createElement('p');warn.setAttribute('role','status');warn.style.cssText='border:2px solid #f59e0b;background:#451a03;color:#fde68a;border-radius:.8rem;padding:.75rem;font-weight:800;text-align:center';
+    const hint=document.createElement('p');hint.className='text-sm text-amber-300 font-bold';hint.textContent='👆 रजिस्ट्रेशन के लिए ऊपर Community Run Race चुनें।';
+    wrap.appendChild(warn);wrap.appendChild(box);wrap.appendChild(hint);
+    const lock=()=>{form.classList.add('arc-locked');hint.classList.remove('hidden');box.querySelectorAll('[data-opt]').forEach(l=>{l.className=l.className.replace(on,off);});box.querySelectorAll('input').forEach(i=>{i.checked=false;});};
+    box.addEventListener('change',e=>{
+      const v=e.target.value;sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));
+      box.querySelectorAll('[data-opt]').forEach(l=>{const me=l.dataset.opt===v;l.className=l.className.replace(me?off:on,me?on:off);});
+      form.classList.remove('arc-locked');hint.classList.add('hidden');
+    });
+    form.addEventListener('reset',()=>setTimeout(lock));
+    lock();
+    let wasOpen=raceOpen();
+    const tick=()=>{
+      const isOpen=raceOpen(),hero=$('raceNotice');
+      warn.textContent=raceMessage()+(isOpen?' Payment verify होने में 3–4 घंटे लग सकते हैं।':'');
+      if(hero)hero.textContent=raceMessage();
+      if(!isOpen&&$('heroCta'))$('heroCta').textContent='Registration Status देखें';
+      hint.style.display=isOpen?'':'none';
+      if(wasOpen&&!isOpen){draw();lock();}
+      wasOpen=isOpen;setWeek();applyEdition();
+    };
+    tick();setInterval(tick,15000);
+  }
+  function setupForm(){setupConsent();setupTabs();setupChooser();$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
+  async function loadGallery(){const {data,error}=await client().from('arc_gallery').select('*').order('created_at',{ascending:false});if(error)throw error;photos=data||[];renderGallery();}
+  function renderGallery(){const host=$('galleryGrid');if(!host)return;host.innerHTML=photos.map(p=>`<figure class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"><img loading="lazy" src="${client().storage.from('arc-gallery').getPublicUrl(p.image_path).data.publicUrl}" alt="${esc(p.caption)}" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-sm text-slate-200">${esc(p.caption)}</figcaption></figure>`).join('')||'<p class="text-slate-400">Gallery photos will appear here.</p>';}
+  window.addEventListener('DOMContentLoaded',async()=>{setupForm();if(!client()){console.warn('ARC Supabase not configured');return;}if($('registrationForm'))$('registrationForm').addEventListener('submit',handleRegistration);try{await Promise.all([loadStats(),loadEdition(),loadGallery()]);}catch(e){console.error(e);notify('Connection issue',e.message);}});
+})();
