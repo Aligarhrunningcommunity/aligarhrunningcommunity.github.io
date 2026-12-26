@@ -4,6 +4,20 @@
   const $ = (/** @type {string} */ id) => document.getElementById(id);
   const client = () => window.arcSupabase;
   const DEFAULT_EDITION = {editionNum:'9',editionTag:'#Week9',reportingTime:'5:30 AM',startTime:'6:00 AM',venueName:'Habitat Centre',venueSub:'Near University Circle / Lal Diggi, Aligarh',routeDesc:'5 KM Circle Loop (Spot par announce hoga)'};
+  /* ---------- Registration settings (yahan se badlein) ---------- */
+  const FREE_CLOSED=true; // free run dobara kholne ke liye false karein
+  const RACE_CLOSE=Date.parse('2026-12-27T07:00:00+05:30'); // race registration band
+  const FIRST_NOTICE=Date.parse('2026-12-27T00:00:00+05:30'); // pehli warning: raat 12 baje
+  const raceOpen=()=>Date.now()<RACE_CLOSE;
+  // 27 December 2026 = Week 11; har Sunday 9 baje ke baad agla week
+  function setWeek(){const n=11+Math.round((nextCommunityRun()-new Date(2026,11,27))/(7*864e5));DEFAULT_EDITION.editionNum=edition.editionNum=String(n);DEFAULT_EDITION.editionTag=edition.editionTag='#Week'+n;}
+  function raceMessage(){
+    if(!raceOpen())return '⛔ RACE REGISTRATION CLOSED — समय पूरा हो गया है।';
+    const now=Date.now(),step=15*60*1000;
+    if(now<FIRST_NOTICE)return '⚠️ रेस रजिस्ट्रेशन आज रात 12:00 बजे तक। जल्दी करें!';
+    const until=Math.min(RACE_CLOSE,FIRST_NOTICE+(Math.floor((now-FIRST_NOTICE)/step)+1)*step);
+    return '⏰ समय बढ़ाया गया: रेस रजिस्ट्रेशन '+new Date(until).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toUpperCase()+' तक।';
+  }
   let photos=[], edition={...DEFAULT_EDITION};
   const esc = (/** @type {any} */ value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function notify(/** @type {string} */ title,/** @type {string} */ message){let box=$('arcNotice');if(!box){box=document.createElement('div');box.id='arcNotice';box.className='fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] rounded-xl bg-slate-900 border border-slate-700 px-5 py-3 text-sm text-white shadow-xl';document.body.appendChild(box);}box.textContent=title+': '+message;box.classList.remove('hidden');setTimeout(()=>box.classList.add('hidden'),4000);}
@@ -79,6 +93,8 @@
     }
     if(!$('agree').checked){notify('Sahmati zaroori','Sehat aur zimmedari wale box par tick karein.');return;}
     if(age<18&&!$('parentOk').checked){$('parentRow').classList.remove('hidden');notify('Parents ki anumati','18 se kam umar ke liye parents wala box tick karein.');return;}
+    if(event==='community'&&FREE_CLOSED){notify('Limit full','Free Community Run ki participant limit poori ho gayi hai.');return;}
+    if(event==='race'&&!raceOpen()){notify('Closed','Race registration ka samay poora ho gaya hai.');return;}
     const btn=e.submitter||e.target.querySelector('[type=submit]');btn.disabled=true;
     let step='Screenshot upload';
     try{
@@ -150,22 +166,8 @@
     wrap.id='eventWrap';sel.classList.add('hidden');
     const st=document.createElement('style');st.textContent='#registrationForm.arc-locked>:not(#eventWrap):not(#result){display:none!important}';document.head.appendChild(st);
     const on='border-emerald-400 bg-emerald-500/15',off='border-slate-700 bg-slate-900';
-    const opts=[['community','Sunday Community Run','5 KM • Har Sunday • Habitat Centre','FREE'],['race','Community Run Race','27 December • 5 KM • Habitat Centre','₹100']];
     const box=document.createElement('div');box.className='grid gap-3';
-    box.innerHTML=opts.map(o=>`<label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ${off}" data-opt="${o[0]}"><input type="radio" name="eventPick" value="${o[0]}" class="h-5 w-5 shrink-0 accent-emerald-500"><span class="flex-1"><span class="block text-base font-black text-white">${o[1]}</span><span class="block text-xs text-slate-300">${o[2]}</span></span><span class="rounded-lg bg-emerald-500 px-3 py-1 text-sm font-black text-black">${o[3]}</span></label>`).join('');
-    const hint=document.createElement('p');hint.className='text-sm text-amber-300 font-bold';hint.textContent='👆 Upar se ek run chunein, phir registration form khul jayega.';
-    wrap.appendChild(box);wrap.appendChild(hint);
-    const lock=()=>{form.classList.add('arc-locked');hint.classList.remove('hidden');box.querySelectorAll('[data-opt]').forEach(l=>{l.className=l.className.replace(on,off);});box.querySelectorAll('input').forEach(i=>{i.checked=false;});};
-    box.addEventListener('change',e=>{
-      const v=e.target.value;sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));
-      box.querySelectorAll('[data-opt]').forEach(l=>{const me=l.dataset.opt===v;l.className=l.className.replace(me?off:on,me?on:off);});
-      form.classList.remove('arc-locked');hint.classList.add('hidden');
-    });
-    form.addEventListener('reset',()=>setTimeout(lock));
-    lock();
-  }
-  function setupForm(){setupConsent();setupTabs();setupChooser();$('upiId').textContent=UPI_ID;const toggle=()=>$('payBox').classList.toggle('hidden',$('event').value!=='race');$('event').onchange=toggle;toggle();$('checkBib').onclick=()=>{if(!ready())return;const p=$('whatsapp').value.replace(/\D/g,''),m=$('email').value.trim().toLowerCase();if(!/^\d{10}$/.test(p)||!m){notify('Check details','Pehle apna number aur email daalein.');return;}showStatus(p,m,$('event').value);};}
-  async function loadGallery(){const {data,error}=await client().from('arc_gallery').select('*').order('created_at',{ascending:false});if(error)throw error;photos=data||[];renderGallery();}
-  function renderGallery(){const host=$('galleryGrid');if(!host)return;host.innerHTML=photos.map(p=>`<figure class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"><img loading="lazy" src="${client().storage.from('arc-gallery').getPublicUrl(p.image_path).data.publicUrl}" alt="${esc(p.caption)}" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-sm text-slate-200">${esc(p.caption)}</figcaption></figure>`).join('')||'<p class="text-slate-400">Gallery photos will appear here.</p>';}
-  window.addEventListener('DOMContentLoaded',async()=>{setupForm();if(!client()){console.warn('ARC Supabase not configured');return;}if($('registrationForm'))$('registrationForm').addEventListener('submit',handleRegistration);try{await Promise.all([loadStats(),loadEdition(),loadGallery()]);}catch(e){console.error(e);notify('Connection issue',e.message);}});
-})();
+    const open=(v,title,sub,price)=>`<label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ${off}" data-opt="${v}"><input type="radio" name="eventPick" value="${v}" class="h-5 w-5 shrink-0 accent-emerald-500"><span class="flex-1"><span class="block text-base font-black text-white">${title}</span><span class="block text-xs text-slate-300">${sub}</span></span><span class="rounded-lg bg-emerald-500 px-3 py-1 text-sm font-black text-black">${price}</span></label>`;
+    const closed=(title,head,why)=>`<div aria-disabled="true" style="border:3px solid #ef4444;background:#450a0a;border-radius:1rem;padding:1rem;text-align:center;color:#fff"><p style="font-weight:800;text-decoration:line-through;opacity:.7">${title}</p><p style="margin:.5rem 0;background:#dc2626;border-radius:.6rem;padding:.6rem;font-size:1.35rem;font-weight:900">${head}</p><p style="font-weight:700;color:#fde047">${why}</p></div>`;
+    const draw=()=>{
+      box.innerHTML=(FREE_CLOSED?closed('Sunday Community Run (Free)','🚫 LIMIT FULL — CLOSED','Participant limit पूरी हो गई है। Free registration बंद है।'):open('community',
